@@ -1,0 +1,120 @@
+---
+title: "Monetary Policy Transmission in India: Do Interest Rate Hikes Actually Work?"
+author: "Aanya Yadav"
+date: "2026"
+output: html_document
+---
+
+## 1. Introduction
+
+This project examines monetary policy transmission in India over the period 2010-2023. Specifically, it investigates whether RBI interest rate changes effectively influence credit growth, or whether other macroeconomic factors such as inflation play a more dominant role.
+
+**Research Questions:**
+- Do real interest rates significantly predict credit growth in India?
+- What macroeconomic variables best explain credit growth?
+- Is there evidence of weak monetary policy transmission?
+
+## 2. Data
+
+Data was sourced from the World Development Indicators, The World Bank, accessed via the WDI package in R. The following indicators were used for India over 2010-2023:
+
+- Real Interest Rate (%)
+- Domestic Credit Growth (% of GDP)
+- Inflation - Consumer Prices (%)
+- GDP Growth (%)
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+library(WDI)
+library(ggplot2)
+library(dplyr)
+
+data <- WDI(country = "IN", 
+            indicator = c("FR.INR.RINR",
+                         "FS.AST.CGOV.GD.ZS",
+                         "FP.CPI.TOTL.ZG",
+                         "NY.GDP.MKTP.KD.ZG"),
+            start = 2010, 
+            end = 2023)
+
+colnames(data)[colnames(data) == "FR.INR.RINR"] <- "real_interest_rate"
+colnames(data)[colnames(data) == "FS.AST.CGOV.GD.ZS"] <- "credit_growth"
+colnames(data)[colnames(data) == "FP.CPI.TOTL.ZG"] <- "inflation"
+colnames(data)[colnames(data) == "NY.GDP.MKTP.KD.ZG"] <- "gdp_growth"
+```
+
+## 3. Exploratory Data Analysis
+
+```{r plots, echo=TRUE}
+ggplot(data, aes(x=year, y=real_interest_rate)) +
+  geom_line(color="steelblue", size=1) +
+  geom_point(color="steelblue") +
+  labs(title="Real Interest Rate in India (2010-2023)",
+       x="Year", y="Real Interest Rate (%)") +
+  theme_minimal()
+
+ggplot(data, aes(x=year, y=credit_growth)) +
+  geom_line(color="darkred", size=1) +
+  geom_point(color="darkred") +
+  labs(title="Domestic Credit Growth in India (2010-2023)",
+       x="Year", y="Credit Growth (% of GDP)") +
+  theme_minimal()
+
+ggplot(data, aes(x=year, y=inflation)) +
+  geom_line(color="darkgreen", size=1) +
+  geom_point(color="darkgreen") +
+  labs(title="Inflation in India (2010-2023)",
+       x="Year", y="Inflation (%)") +
+  theme_minimal()
+
+ggplot(data, aes(x=year, y=gdp_growth)) +
+  geom_line(color="purple", size=1) +
+  geom_point(color="purple") +
+  labs(title="GDP Growth in India (2010-2023)",
+       x="Year", y="GDP Growth (%)") +
+  theme_minimal()
+```
+
+## 4. Correlation Analysis
+
+```{r correlation, echo=TRUE}
+cor(data[, c("real_interest_rate", "credit_growth", "inflation", "gdp_growth")], 
+    use="complete.obs")
+```
+
+## 5. Regression Analysis
+
+```{r models, echo=TRUE}
+# Model 1: Interest rate only
+model1 <- lm(credit_growth ~ real_interest_rate, data=data)
+summary(model1)
+
+# Model 2: All variables
+model2 <- lm(credit_growth ~ real_interest_rate + inflation + gdp_growth, data=data)
+summary(model2)
+
+# Model 3: Best LM model
+model3 <- lm(credit_growth ~ real_interest_rate + inflation, data=data)
+summary(model3)
+
+# Model 4: Gamma GLM
+model4 <- glm(credit_growth ~ real_interest_rate + inflation, 
+              data=data, family=Gamma(link="log"))
+summary(model4)
+
+# Model comparison
+AIC(model1, model2, model3, model4)
+```
+
+## 6. Key Findings
+
+- **Weak transmission:** Real interest rates alone explain only 6% of credit growth (R² = 0.06), suggesting weak monetary policy transmission in India.
+- **Inflation dominates:** Inflation is the strongest and most significant predictor of credit growth (p = 0.002), with a near one-to-one relationship.
+- **Best model:** Including both inflation and real interest rates improves explanatory power to 66% (R² = 0.66).
+- **LM vs GLM:** The Gamma GLM and OLS performed similarly (AIC 54.18 vs 54.02), suggesting the linear relationship assumption was reasonable.
+
+## 7. Conclusion
+
+This analysis finds evidence of weak monetary policy transmission in India over 2010-2023. Contrary to textbook theory, RBI interest rate changes were not a statistically significant predictor of credit growth when considered in isolation. Inflation emerged as the dominant driver, suggesting that credit expansion in India is more closely tied to price dynamics than to the cost of borrowing. These findings are consistent with existing literature highlighting structural rigidities in India's banking sector that limit the effectiveness of monetary policy.
+
+**Data Source:** World Development Indicators, The World Bank. Accessed via WDI package in R.
