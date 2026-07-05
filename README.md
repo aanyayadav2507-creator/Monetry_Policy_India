@@ -1,0 +1,1 @@
+This project investigates monetary policy transmission in India using World Bank data (2010-2023). Built using R with GLM modelling. Key finding: inflation, not interest rates, is the primary driver of credit growth in India.
